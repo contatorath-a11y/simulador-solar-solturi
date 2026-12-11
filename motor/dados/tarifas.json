@@ -1,0 +1,29 @@
+{
+  "_leia": "R$/kWh sem tributos, B1 residencial convencional, bandeira verde. Fonte: dados abertos da ANEEL (tarifas homologadas e componentes tarifárias), extraídos em 08/12/2026. FIOB = componente TUSD Fio B inteira (100%). Atualize a cada reajuste: só este arquivo muda.",
+  "distribuidoras": {
+    "celesc": {
+      "nome": "Celesc",
+      "ato": "REH ANEEL 3.602, de 18/08/2026",
+      "vig_ini": "2026-08-22",
+      "vig_fim": "2027-08-21",
+      "B1": {
+        "TUSD": 0.41404,
+        "TE": 0.34571,
+        "TE_SCEE": 0.04043,
+        "FIOB": 0.132790301
+      }
+    },
+    "copel": {
+      "nome": "Copel",
+      "ato": "REH ANEEL 3.592, de 23/06/2026",
+      "vig_ini": "2026-06-24",
+      "vig_fim": "2027-06-23",
+      "B1": {
+        "TUSD": 0.45717,
+        "TE": 0.31085,
+        "TE_SCEE": 0.0302,
+        "FIOB": 0.2145356
+      }
+    }
+  }
+}

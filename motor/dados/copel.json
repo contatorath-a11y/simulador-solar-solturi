@@ -1,0 +1,318 @@
+{
+  "id": "copel",
+  "nome": "Copel",
+  "uf": "PR",
+  "cidade_iluminacao": "Curitiba",
+  "modelo": "copel",
+  "tarifa": {
+    "arredonda_percentual": true
+  },
+  "icms": {
+    "modo": "conta inteira",
+    "faixas": [
+      {
+        "ate_kwh": 30,
+        "aliquota": 0
+      },
+      {
+        "ate_kwh": null,
+        "aliquota": 0.19
+      }
+    ],
+    "nota": "Até 30 kWh, isento; passou de 30, 19% na conta inteira.",
+    "fonte": "Lei PR 21.850/2023; Lei PR 19.595/2018; RICMS/PR, Anexo V, item 104-A"
+  },
+  "cenario_padrao": "isenta",
+  "cenarios": {
+    "isenta": {
+      "descricao": "Até 48 meses da primeira compensação: ICMS só sobre a TUSD cheia do kWh compensado",
+      "te_compensada": "isenta"
+    },
+    "tributada": {
+      "descricao": "Depois dos 48 meses: ICMS sobre TUSD + TE do kWh compensado",
+      "te_compensada": "tributada",
+      "aviso_perfis": {
+        "novo": "Cliente novo de 2027 está dentro dos 48 meses: este cenário serve só para comparação.",
+        "gd2": "GD II começou em 2023 ou depois: só sai dos 48 meses a partir de 01/2027, conforme o mês de início."
+      }
+    }
+  },
+  "pis_cofins_2026": {
+    "aliquota": 0.0785,
+    "mes": "10/2026",
+    "compensada": "fio_b_pago",
+    "fonte": "faturas da Copel de 10/2026 (PIS 1,40% + Cofins 6,45%). Muda todo mês."
+  },
+  "tributos_2027": {
+    "cbs": 0.104,
+    "ibs": 0.001,
+    "por_fora": true,
+    "cbs_na_base_icms": true,
+    "base_compensada": "TUSD + TE SCEE",
+    "fonte": "LC 214/2025, arts. 12, 28, 344 e 347; referência de 10,5% aprovada pelo Senado em 09/12/2026 (PRS 76/2026), ainda a promulgar"
+  },
+  "iluminacao": {
+    "tipo": "percentual_x_teip",
+    "faixas": [
+      {
+        "ate_kwh": 100,
+        "pct": 0
+      },
+      {
+        "ate_kwh": 130,
+        "pct": 0.0177
+      },
+      {
+        "ate_kwh": 150,
+        "pct": 0.0266
+      },
+      {
+        "ate_kwh": 170,
+        "pct": 0.0337
+      },
+      {
+        "ate_kwh": 200,
+        "pct": 0.0354
+      },
+      {
+        "ate_kwh": 220,
+        "pct": 0.0532
+      },
+      {
+        "ate_kwh": 300,
+        "pct": 0.0673
+      },
+      {
+        "ate_kwh": 350,
+        "pct": 0.0921
+      },
+      {
+        "ate_kwh": 400,
+        "pct": 0.1063
+      },
+      {
+        "ate_kwh": 450,
+        "pct": 0.1232
+      },
+      {
+        "ate_kwh": 500,
+        "pct": 0.1382
+      },
+      {
+        "ate_kwh": 550,
+        "pct": 0.1541
+      },
+      {
+        "ate_kwh": 600,
+        "pct": 0.1692
+      },
+      {
+        "ate_kwh": 700,
+        "pct": 0.1843
+      },
+      {
+        "ate_kwh": 800,
+        "pct": 0.2153
+      },
+      {
+        "ate_kwh": 850,
+        "pct": 0.2498
+      },
+      {
+        "ate_kwh": 1000,
+        "pct": 0.2623
+      },
+      {
+        "ate_kwh": 1200,
+        "pct": 0.3083
+      },
+      {
+        "ate_kwh": null,
+        "pct": 0.3544
+      }
+    ],
+    "teip": {
+      "2026": 353.33,
+      "2027": 422.41
+    },
+    "teto": 0.1,
+    "fonte": "Curitiba: LC 46/2002 com a LC 129/2021. Valor = percentual da faixa x TEIP, com teto de 10% da energia da fatura. Faixa pelo kWh medido da rede."
+  },
+  "a_confirmar": [
+    {
+      "id": "inicio_ecr",
+      "texto": "Mês em que o ECR começa a ser cobrado e a forma da linha na fatura.",
+      "padrao": "cobrança desde janeiro de 2027",
+      "linhas": [
+        "ecr"
+      ],
+      "anos": [
+        2027,
+        2028,
+        2029
+      ],
+      "perfis": [
+        "gd2",
+        "novo"
+      ]
+    },
+    {
+      "id": "fator_ecr",
+      "texto": "Fator do ECR de 52,4% é prévia da ANEEL (NT 192/2026-STR). Cada ponto vale cerca de 0,33 centavo por kWh compensado.",
+      "padrao": "0,524",
+      "linhas": [
+        "ecr"
+      ],
+      "anos": [
+        2027,
+        2028,
+        2029
+      ],
+      "perfis": [
+        "gd2",
+        "novo"
+      ]
+    },
+    {
+      "id": "minimo_gd2",
+      "texto": "Forma do custo de disponibilidade na GD II: nenhuma fatura da Copel com o limite atuando foi vista. É o ponto de maior peso.",
+      "padrao": "compensação limitada, sem tributos (igual à Celesc)",
+      "linhas": [
+        "minimo",
+        "fiob"
+      ],
+      "perfis": [
+        "gd2",
+        "novo"
+      ]
+    },
+    {
+      "id": "iluminacao_gd",
+      "texto": "COSIP de Curitiba com solar: teto de 10% sobre a fatura já reduzida e faixa pelo kWh da rede. Vale só para Curitiba.",
+      "padrao": "teto sobre a energia já compensada",
+      "linhas": [
+        "cip"
+      ]
+    },
+    {
+      "id": "prazo_48_meses",
+      "texto": "Isenção de ICMS da TE por 48 meses: a ferramenta precisa perguntar o mês da primeira compensação.",
+      "padrao": "cliente novo: dentro dos 48 meses",
+      "linhas": [
+        "icms"
+      ]
+    },
+    {
+      "id": "pis_cofins_compensada",
+      "texto": "Base do PIS/Cofins sobre a energia compensada em 2026.",
+      "padrao": "só sobre o Fio B pago",
+      "linhas": [
+        "federais"
+      ],
+      "anos": [
+        2026
+      ],
+      "perfis": [
+        "gd2",
+        "novo"
+      ]
+    },
+    {
+      "id": "gd1_icms_tusd",
+      "texto": "GD I paga ICMS sobre a TUSD compensada (a lei estadual não separa GD I de GD II).",
+      "padrao": "paga",
+      "linhas": [
+        "icms"
+      ],
+      "perfis": [
+        "gd1"
+      ]
+    },
+    {
+      "id": "icms_ecr",
+      "texto": "ICMS sobre a parte de TE do ECR (cerca de 0,4 centavo por kWh compensado).",
+      "padrao": "sem ICMS no ECR",
+      "linhas": [
+        "ecr"
+      ],
+      "anos": [
+        2027,
+        2028,
+        2029
+      ],
+      "perfis": [
+        "gd2",
+        "novo"
+      ]
+    },
+    {
+      "id": "cbs_aliquota",
+      "texto": "CBS de 10,4% + IBS de 0,1%: aprovada pelo Senado em 09/12/2026, falta promulgar.",
+      "padrao": "10,5%",
+      "linhas": [
+        "federais",
+        "icms",
+        "minimo"
+      ],
+      "anos": [
+        2027,
+        2028,
+        2029
+      ]
+    },
+    {
+      "id": "cbs_compensada",
+      "texto": "Se a CBS e o IBS incidem sobre a energia compensada, e sobre qual base.",
+      "padrao": "incidem sobre TUSD + TE SCEE",
+      "linhas": [
+        "federais"
+      ],
+      "anos": [
+        2027,
+        2028,
+        2029
+      ]
+    },
+    {
+      "id": "cbs_na_base_icms",
+      "texto": "Se a CBS e o IBS entram na base do ICMS no Paraná (posição da Fazenda vista só em fonte secundária).",
+      "padrao": "entram",
+      "linhas": [
+        "icms",
+        "minimo"
+      ],
+      "anos": [
+        2027,
+        2028,
+        2029
+      ]
+    },
+    {
+      "id": "centavos",
+      "texto": "Arredondar ou truncar cada linha.",
+      "padrao": "arredonda",
+      "linhas": [
+        "fiob",
+        "icms",
+        "federais",
+        "ecr",
+        "cip"
+      ]
+    },
+    {
+      "id": "fio_b_2029",
+      "texto": "Regra do Fio B de 2029 em diante depende da ANEEL (Lei 14.300, art. 17).",
+      "padrao": "100% do Fio B",
+      "linhas": [
+        "fiob"
+      ],
+      "anos": [
+        2029
+      ],
+      "perfis": [
+        "gd2",
+        "novo"
+      ]
+    }
+  ]
+}

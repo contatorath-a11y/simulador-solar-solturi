@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador Solar Solturi</title>
+<meta name="claude:search" content="Simulador de economia com energia solar para consultores comerciais de Santa Catarina e Paraná. O usuário lê a fatura de energia do cliente ou digita consumo, geração, perfil diurno e noturno e consumo simultâneo, e vê a conta com e sem solar, o percentual de economia, Fio B, ICMS e ECR, a simulação com baterias WEG, payback, financiamento e um relatório em PDF. Visual em azul e laranja, como uma proposta comercial.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  trabalho: ferramenta de venda, clara e confiável, em português simples
+   IDEA   a fatura da distribuidora refeita lado a lado: sem solar x com solar, com abas de baterias e pagamento
+   PICTURE o percentual de economia grande, as duas contas empilhadas item por item
+   COLOUR branco; azul Solturi #1450A8 dominante, marinho #10223D, laranja #D96A18 para economia e ECR
+   TYPE   Outfit (a letra da marca) em tudo
+   LAYOUT dados à esquerda, abas de resultado à direita; no celular: dados, depois resultado com barra fixa */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1530);--ink:light-dark(#10223d,#eaf0fa);--mut:light-dark(#566884,#a3b3cd);--line:light-dark(#d8e1ee,#26395f);--panel:light-dark(#fff,#0f1f40);--soft:light-dark(#f1f5fb,#13264c);--azul:#1450a8;--azul2:light-dark(#1450a8,#7aa6ea);--lar:#d96a18;--lar2:light-dark(#b9560c,#f4a862);--c-min:light-dark(#9cb0d0,#6b7fa3);--c-fiob:light-dark(#1450a8,#4d86dc);--c-icms:light-dark(#0b2a5c,#a9c8f7);--c-fed:light-dark(#79a2e2,#36609f);--c-ecr:#d96a18;--c-cip:light-dark(#c7cfdc,#4a5a75);--c-hora:light-dark(#f2a65a,#d98a3d);--c-dem:light-dark(#5f6f8c,#8797b5);--c-bat:light-dark(#2f9e6b,#4cc28b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0;font-weight:600}
+h2{font-size:clamp(24px,2.6vw,32px)}h3{font-size:19px;letter-spacing:-.01em}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1280px;margin:0 auto}
+.num,.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--lar);outline-offset:2px}
+.esconde{display:none!important}.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.topo{color:#fff;background:radial-gradient(90% 160% at 100% 130%,rgba(217,106,24,.95) 0%,rgba(217,106,24,0) 58%),linear-gradient(155deg,#1450a8 0%,#0f3d85 55%,#10223d 100%);padding-block:clamp(18px,2.6vw,30px)}
+.topo .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between}
+.marca{display:flex;align-items:center;gap:clamp(16px,3vw,32px);flex-wrap:wrap}
+.marca img{width:clamp(150px,16vw,196px);height:auto;display:block}
+.marca h1{font-size:clamp(26px,3.2vw,40px)}
+.marca p{margin:6px 0 0;color:#d9e5f7;max-width:60ch}
+.acoes{display:flex;gap:10px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.08);color:#fff;font-weight:500;cursor:pointer}
+.btn:hover{background:rgba(255,255,255,.2)}
+.btn.cheio{background:#fff;color:#1450a8;border-color:#fff;font-weight:600}
+.btn.cheio:hover{background:#e8f0fc}
+.btn:disabled{opacity:.55;cursor:wait}
+.apres-cab{display:none;font-size:clamp(20px,2.2vw,26px);font-weight:500;margin-top:8px;color:#fff}
+.aviso-topo{margin:12px auto 0;max-width:1280px;font-size:14px;color:#ffe2c7}
+</style>
+<header class="band topo">
+  <div class="wrap">
+    <div class="marca">
+      <img src="img/logo-branca.png" alt="Solturi Energia Solar WEG" width="560" height="177">
+      <div>
+        <h1>Simulador de economia solar</h1>
+        <p id="subtitulo">Conta de luz com e sem energia solar, com Fio B, ICMS e ECR, baterias WEG e financiamento. Santa Catarina e Paraná.</p>
+        <p class="apres-cab" id="apresCab"></p>
+      </div>
+    </div>
+    <div class="acoes">
+      <button type="button" class="btn" id="btnNovo">Novo atendimento</button>
+      <button type="button" class="btn cheio" id="btnPdf">Gerar relatório em PDF</button>
+      <button type="button" class="btn" id="btnApres" aria-pressed="false">Modo apresentação</button>
+      <button type="button" class="btn" id="btnTema" aria-pressed="false">Modo noite</button>
+    </div>
+  </div>
+  <p class="aviso-topo esconde" id="msgTopo" role="status"></p>
+</header>
+
+<style>
+.grade{display:grid;gap:24px 28px;grid-template-columns:minmax(310px,400px) minmax(0,1fr);align-items:start}
+@media(max-width:960px){.grade{grid-template-columns:minmax(0,1fr)}}
+.painel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2vw,22px)}
+.entradas{display:grid;gap:14px}
+.bloco{border-top:1px solid var(--line);padding-top:14px}
+.bloco:first-of-type{border-top:0;padding-top:0}
+.bloco>h3{font-size:17px;margin-bottom:10px}
+fieldset{border:0;margin:0 0 12px;padding:0}
+legend,.rot{display:block;font-weight:600;font-size:15px;margin:0 0 6px;padding:0}
+.dica{font-size:13.5px;color:var(--mut);margin:6px 0 0;line-height:1.4}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.2em,1fr));gap:6px}
+.seg label{position:relative;display:block}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;width:100%;height:100%}
+.seg span{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;height:100%;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:15px;text-align:center;line-height:1.15;cursor:pointer}
+.seg small{font-size:12.5px;opacity:.85}
+.seg input:checked+span{background:var(--azul);border-color:var(--azul);color:#fff;font-weight:600}
+.seg input:focus-visible+span{outline:3px solid var(--lar);outline-offset:2px}
+.seg input:disabled+span{opacity:.4;cursor:not-allowed}
+.inp{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:16px}
+.unid{display:flex;align-items:center;gap:8px}.unid .inp{flex:1}.unid span{color:var(--mut);white-space:nowrap}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.campo{margin-bottom:12px}
+.realce{background:var(--soft);border-radius:14px;padding:12px}
+.realce .linha{display:flex;align-items:center;gap:12px}
+.realce input[type=range]{flex:1;accent-color:var(--lar);height:40px}
+.realce .valor{width:6.8em}.realce .valor .inp{padding:8px;text-align:right}
+.alerta{font-size:13.5px;color:var(--lar2);margin:6px 0 0;font-weight:500}
+details.av summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.ck{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}
+.ck input{width:20px;height:20px;accent-color:var(--azul)}
+.solta{display:block;border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;cursor:pointer;background:var(--soft);transition:border-color .2s}
+.solta.sobre{border-color:var(--lar)}
+.solta b{display:block;font-size:16px}
+.solta input{display:none}
+.lido{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px}
+.lido table{width:100%;border-collapse:collapse}
+.lido td{padding:4px 2px;vertical-align:top;border-bottom:1px solid var(--line)}
+.lido td:first-child{color:var(--mut);width:42%}
+.lido .bts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bt2{min-height:40px;padding:0 14px;white-space:nowrap;border-radius:10px;border:1px solid var(--azul);background:var(--azul);color:#fff;font-weight:600;cursor:pointer}
+.bt2.claro{background:transparent;color:var(--azul2);border-color:var(--line)}
+.status{font-size:14px;margin-top:8px}
+</style>
+<main class="band">
+<div class="wrap grade">
+
+<form class="painel entradas" id="form" autocomplete="off" onsubmit="return false">
+  <section class="bloco">
+    <h3>Fatura do cliente</h3>
+    <label class="solta" id="solta">
+      <input type="file" id="arquivo" accept="application/pdf,image/png,image/jpeg,image/webp">
+      <b>Arraste a fatura aqui ou toque para escolher</b>
+      <span class="mut" style="font-size:14px">PDF da distribuidora ou foto da conta. Se preferir, preencha os campos à mão.</span>
+    </label>
+    <p class="status esconde" id="statusLeitura" role="status"></p>
+    <div class="lido esconde" id="lido"></div>
+  </section>
+
+  <section class="bloco">
+    <h3>Cliente</h3>
+    <div class="campo"><label class="rot" for="cliente">Nome</label><input class="inp" id="cliente" placeholder="Nome do cliente"></div>
+    <div class="campo"><label class="rot" for="endereco">Endereço</label><input class="inp" id="endereco" placeholder="Rua, número, bairro, cidade"></div>
+    <div class="duo">
+      <div><label class="rot" for="uc">Unidade consumidora</label><input class="inp" id="uc" placeholder="Nº da UC"></div>
+      <div><label class="rot" for="consultor">Consultor</label><input class="inp" id="consultor" placeholder="Seu nome"></div>
+    </div>
+  </section>
+
+  <section class="bloco">
+    <h3>Ligação</h3>
+    <div class="campo">
+      <label class="rot" for="dist">Distribuidora</label>
+      <select class="inp" id="dist"></select>
+      <p class="dica" id="dicaDist"></p>
+    </div>
+    <fieldset><legend>Classe de consumo</legend>
+      <div class="seg">
+        <label><input type="radio" name="classe" value="residencial" checked><span>Residencial</span></label>
+        <label><input type="radio" name="classe" value="comercial"><span>Comercial</span></label>
+        <label><input type="radio" name="classe" value="industrial"><span>Industrial</span></label>
+        <label><input type="radio" name="classe" value="rural"><span>Rural</span></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Tensão de fornecimento</legend>
+      <div class="seg">
+        <label><input type="radio" name="tensao" value="bt" checked><span>Baixa tensão<small>Grupo B</small></span></label>
+        <label><input type="radio" name="tensao" value="mt"><span>Média tensão<small>Grupo A</small></span></label>
+      </div>
+    </fieldset>
+    <fieldset id="grupoModal" class="esconde"><legend>Modalidade do Grupo A</legend>
+      <div class="seg">
+        <label><input type="radio" name="modal" value="optante" checked><span>Optante pelo B<small>tarifa monômia</small></span></label>
+        <label><input type="radio" name="modal" value="verde"><span>Horossazonal verde<small>demanda + ponta</small></span></label>
+      </div>
+    </fieldset>
+    <fieldset id="grupoLig"><legend>Tipo de ligação</legend>
+      <div class="seg">
+        <label><input type="radio" name="lig" value="mono"><span>Monofásica<small>mín. 30 kWh</small></span></label>
+        <label><input type="radio" name="lig" value="bi"><span>Bifásica<small>mín. 50 kWh</small></span></label>
+        <label><input type="radio" name="lig" value="tri" checked><span>Trifásica<small>mín. 100 kWh</small></span></label>
+      </div>
+    </fieldset>
+  </section>
+
+  <section class="bloco">
+    <h3>Consumo e geração</h3>
+    <div id="grupoConsB">
+      <div class="campo"><label class="rot" for="consumo">Consumo médio</label><div class="unid"><input class="inp num" id="consumo" type="number" inputmode="decimal" min="1" step="10" value="1000"><span>kWh/mês</span></div></div>
+      <div id="grupoIrrig" class="esconde">
+        <label class="ck"><input type="checkbox" id="irrigante"> Irrigante com horário reservado</label>
+        <div class="duo esconde campo" id="grupoRes">
+          <div><label class="rot" for="reservado">Consumo reservado</label><div class="unid"><input class="inp num" id="reservado" type="number" inputmode="decimal" min="0" step="10"><span>kWh</span></div></div>
+          <div><label class="rot" for="descRes">Desconto</label><div class="unid"><input class="inp num" id="descRes" type="number" inputmode="decimal" min="0" max="100" step="1" value="60"><span>%</span></div></div>
+        </div>
+      </div>
+    </div>
+    <div id="grupoConsA" class="esconde">
+      <div class="duo campo">
+        <div><label class="rot" for="fp">Fora de ponta</label><div class="unid"><input class="inp num" id="fp" type="number" inputmode="decimal" min="0" step="100" value="25000"><span>kWh</span></div></div>
+        <div><label class="rot" for="ponta">Ponta</label><div class="unid"><input class="inp num" id="ponta" type="number" inputmode="decimal" min="0" step="10" value="1800"><span>kWh</span></div></div>
+      </div>
+      <div class="duo campo">
+        <div><label class="rot" for="demContr">Demanda contratada</label><div class="unid"><input class="inp num" id="demContr" type="number" inputmode="decimal" min="0" step="5" value="150"><span>kW</span></div></div>
+        <div><label class="rot" for="demMed">Demanda medida</label><div class="unid"><input class="inp num" id="demMed" type="number" inputmode="decimal" min="0" step="5" placeholder="igual"><span>kW</span></div></div>
+      </div>
+    </div>
+    <div class="campo">
+      <label class="rot" for="geracao">Geração média do sistema</label>
+      <div class="unid"><input class="inp num" id="geracao" type="number" inputmode="decimal" min="0" step="10" value="1000"><span>kWh/mês</span></div>
+      <p class="dica" id="dicaGer"></p>
+    </div>
+    <div class="realce campo">
+      <label class="rot" for="diurno">Perfil de consumo</label>
+      <div class="linha"><input type="range" id="diurno" min="0" max="100" step="5" value="50" aria-label="Consumo diurno em porcentagem"><span class="num" id="perfilTxt" style="min-width:9.5em;text-align:right">50% dia · 50% noite</span></div>
+      <p class="dica">Quanto do consumo acontece de dia e quanto à noite. A parte da noite é a que as baterias podem cobrir.</p>
+    </div>
+    <div class="realce">
+      <label class="rot" for="simultNum">Consumo simultâneo à geração</label>
+      <div class="linha">
+        <input type="range" id="simult" min="0" max="100" step="1" value="40" aria-label="Consumo simultâneo em porcentagem">
+        <div class="unid valor"><input class="inp num" id="simultNum" type="number" inputmode="numeric" min="0" max="100" step="1" value="40" aria-label="Consumo simultâneo"><span>%</span></div>
+      </div>
+      <p class="dica" id="dicaSimult">Do consumo total, quanto acontece enquanto o sol gera. Essa energia não passa pelo medidor: não paga Fio B, ICMS, tributos nem ECR.</p>
+      <p class="alerta esconde" id="alertaSimult"></p>
+    </div>
+  </section>
+
+  <section class="bloco">
+    <h3>Situação e conta</h3>
+    <fieldset><legend>Situação do sistema</legend>
+      <div class="seg">
+        <label><input type="radio" name="perfil" value="novo" checked><span>Novo<small>liga em 2027</small></span></label>
+        <label><input type="radio" name="perfil" value="gd2"><span>GD II<small>já tem, após 07/01/2023</small></span></label>
+        <label><input type="radio" name="perfil" value="gd1"><span>GD I<small>já tem, até 07/01/2023</small></span></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Ano da conta simulada</legend>
+      <div class="seg">
+        <label><input type="radio" name="ano" value="2026"><span>2026<small>Fio B 60%</small></span></label>
+        <label><input type="radio" name="ano" value="2027" checked><span>2027<small>Fio B 75%</small></span></label>
+        <label><input type="radio" name="ano" value="2028"><span>2028<small>Fio B 90%</small></span></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Bandeira tarifária do mês</legend>
+      <div class="seg" id="segBandeira">
+        <label><input type="radio" name="bandeira" value="verde" checked><span>Verde<small>sem acréscimo</small></span></label>
+        <label><input type="radio" name="bandeira" value="amarela"><span>Amarela<small>R$ 1,885/100 kWh</small></span></label>
+        <label><input type="radio" name="bandeira" value="vermelha1"><span>Vermelha 1<small>R$ 4,463/100 kWh</small></span></label>
+        <label><input type="radio" name="bandeira" value="vermelha2"><span>Vermelha 2<small>R$ 7,877/100 kWh</small></span></label>
+      </div>
+    </fieldset>
+    <div id="grupoInicio" class="esconde campo">
+      <label class="rot" for="inicioComp">Mês da primeira compensação</label>
+      <input class="inp" id="inicioComp" type="month" min="2012-01" max="2028-12">
+      <p class="dica" id="dicaInicio">No Paraná, a TE compensada fica isenta de ICMS por 48 meses.</p>
+    </div>
+    <div class="duo">
+      <div><label class="rot" for="cipSem">Iluminação pública hoje</label><div class="unid"><span>R$</span><input class="inp num" id="cipSem" type="number" inputmode="decimal" min="0" step="0.01" value="35.26"></div></div>
+      <div><label class="rot" for="cipCom">Com solar</label><div class="unid"><span>R$</span><input class="inp num" id="cipCom" type="number" inputmode="decimal" min="0" step="0.01" placeholder="igual"></div></div>
+    </div>
+    <p class="dica">Valor da COSIP na conta do cliente. Em cidades que cobram por faixa de consumo, informe o valor esperado com solar.</p>
+  </section>
+
+  <details class="av bloco">
+    <summary>Premissas ajustáveis</summary>
+    <div style="padding-top:6px">
+      <label class="rot" for="fator">Fator do ECR</label>
+      <div class="unid"><input class="inp num" id="fator" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="52.4"><span>% (prévia ANEEL)</span></div>
+      <label class="ck"><input type="checkbox" id="semEcr"> Simular sem ECR</label>
+      <div id="grupoCbs" class="campo"><label class="rot" for="cbs">CBS + IBS (a partir de 2027)</label><div class="unid"><input class="inp num" id="cbs" type="number" inputmode="decimal" min="0" max="40" step="0.1" value="10.5"><span>%</span></div></div>
+      <div id="grupoPis" class="esconde campo"><label class="rot" for="pis">PIS/Cofins do mês (2026)</label><div class="unid"><input class="inp num" id="pis" type="number" inputmode="decimal" min="0" max="20" step="0.01"><span>%</span></div></div>
+    </div>
+  </details>
+</form>
+
+<style>
+.abas{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
+.abas button{flex:none;min-height:46px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:none;cursor:pointer;font-weight:500;color:var(--mut);font-size:16px}
+.abas button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--lar);font-weight:600}
+.aba{display:grid;gap:16px}
+.heroi{position:relative;overflow:hidden;border-radius:20px;color:#fff;padding:clamp(18px,2.4vw,28px);background:radial-gradient(70% 120% at 100% 110%,rgba(217,106,24,.9) 0%,rgba(217,106,24,0) 60%),linear-gradient(150deg,#1450a8 0%,#0e3672 60%,#10223d 100%);display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px 28px;align-items:center}
+@media(max-width:640px){.heroi{grid-template-columns:minmax(0,1fr)}}
+.heroi .rot{color:#d9e5f7;font-weight:500;margin:0}
+.pctg{font-size:clamp(64px,9vw,112px);font-weight:700;line-height:.95;letter-spacing:-.04em;margin:4px 0}
+.pctg small{font-size:.28em;font-weight:500;letter-spacing:0;color:#ffd2a8;display:block;margin-top:6px}
+.contas{display:grid;gap:10px}
+.conta{background:rgba(255,255,255,.1);border-radius:14px;padding:10px 14px}
+.conta .k{font-size:14px;color:#d9e5f7}
+.conta .v{font-size:clamp(24px,2.8vw,32px);font-weight:600;letter-spacing:-.02em}
+.conta.com .v{color:#fff}.conta.eco{background:rgba(217,106,24,.28)}.conta.eco .v{color:#ffd9b5}
+.pilulas{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}
+.pil{background:rgba(255,255,255,.14);border-radius:999px;padding:3px 12px;font-size:14px}
+.aviso{border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.45;border:1px solid}
+.aviso.lar{background:light-dark(#fff4ea,#3a2412);border-color:light-dark(#f1c49b,#7a4a20)}
+.barras{display:grid;gap:10px}
+.br{display:grid;grid-template-columns:6.2em minmax(0,1fr) auto;align-items:center;gap:12px}
+.br .bl{font-size:15px;font-weight:500}
+.bt{height:34px;border-radius:8px;background:var(--soft);display:flex;overflow:hidden}
+.bt i{display:block;height:100%;font-style:normal;transition:width .35s ease}
+.bt i+i{box-shadow:-1px 0 0 var(--panel)}
+.br .bv{font-size:17px;font-weight:600}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px;font-size:14px;color:var(--mut)}
+.leg span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.leg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.leg b{color:var(--ink);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--panel)}
+.card .k{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.card .k i{width:12px;height:12px;border-radius:3px}
+.card .v{font-size:clamp(24px,2.5vw,30px);font-weight:600;letter-spacing:-.02em;margin:4px 0 2px}
+.card .d{font-size:13.5px;color:var(--mut);line-height:1.4}
+.card.ecr{border-color:light-dark(#efb98a,#7a4a20)}.card.ecr .v{color:var(--lar2)}
+.selo{font-size:12.5px;font-weight:600;color:#fff;background:var(--lar);border-radius:999px;padding:1px 8px}
+.fluxo .bt{height:42px}
+.fluxo .bt i{display:flex;align-items:center;justify-content:center;color:#fff;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden}
+.fx{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:8px 16px;margin-top:12px;font-size:14.5px}
+.fx div{display:flex;gap:8px;align-items:baseline}
+.fx i{width:12px;height:12px;border-radius:3px;flex:none;transform:translateY(1px)}
+.fx b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:600;text-align:left;font-size:13.5px;color:var(--mut);padding:8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th.n,td.n{text-align:right}
+tr.mudo td{color:var(--mut)}
+tr.tot td{font-weight:700;border-bottom:0;font-size:16px}
+tr.sem td{color:var(--mut);border-bottom:0}
+tr.sel td{background:light-dark(#eef4ff,#15295a)}
+td .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px}
+sup.ac{color:var(--lar2);font-weight:700;font-size:11.5px;margin-left:3px}
+.notas{margin:12px 0 0;padding-left:20px;font-size:14px;color:var(--mut)}
+.notas li{margin:4px 0}.notas b{color:var(--ink);font-weight:600}
+.fig{position:relative;min-height:250px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Outfit,system-ui,sans-serif;font-size:13.5px;fill:var(--mut);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:12px}
+.fg{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.fg .k{font-size:14px;color:var(--mut)}
+.fg .v{font-size:clamp(22px,2.1vw,27px);font-weight:600;letter-spacing:-.02em}
+.fg .d{font-size:13px;color:var(--mut)}
+.fg.dest{background:var(--azul);border-color:var(--azul);color:#fff}.fg.dest .k,.fg.dest .d{color:#d9e5f7}
+.fg.verde{background:var(--c-bat);border-color:var(--c-bat);color:#fff}.fg.verde .k,.fg.verde .d{color:#e4f7ee}
+.form2{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:12px;align-items:end}
+.bandg{display:grid;gap:8px}
+.bandg .lb{display:grid;grid-template-columns:10.5em minmax(0,1fr) minmax(0,1fr) 7.5em;gap:10px 14px;align-items:center;padding:8px 10px;border-radius:12px}
+.bandg .lb.sel{background:var(--soft)}
+.bandg .cab{font-size:13.5px;color:var(--mut);padding-block:0}
+.bandg .nm{display:flex;align-items:center;gap:8px;font-weight:600}
+.bandg .nm i{width:14px;height:14px;border-radius:50%;flex:none}
+.bandg .vv{display:grid;gap:3px;font-size:14px}
+.bandg .vv u{text-decoration:none;display:block;height:8px;border-radius:4px;background:var(--c-cip)}
+.bandg .vv u.c{background:var(--c-bat)}
+.bandg .pr{font-weight:700;color:var(--c-bat);white-space:nowrap;text-align:right}
+.bandg .ml{display:none}
+@media(max-width:560px){.bandg .lb{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bandg .nm{grid-column:1/-1}.bandg .cab{display:none}.bandg .pr{text-align:left}.bandg .ml{display:block;color:var(--mut);font-size:12.5px;font-weight:400}}
+.passo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.passo button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:22px;cursor:pointer}
+.passo output{min-width:2.5em;text-align:center;font-size:22px;font-weight:600}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 4px}#tabela th:nth-child(3),#tabela td:nth-child(3){display:none}}
+</style>
+<section aria-label="Resultado">
+  <div class="abas" role="tablist">
+    <button role="tab" id="t-economia" aria-selected="true" aria-controls="p-economia">Economia</button>
+    <button role="tab" id="t-baterias" aria-selected="false" aria-controls="p-baterias">Baterias WEG</button>
+    <button role="tab" id="t-pagamento" aria-selected="false" aria-controls="p-pagamento">Pagamento e retorno</button>
+    <button role="tab" id="t-calculo" aria-selected="false" aria-controls="p-calculo" class="tecnico">Como calculamos</button>
+  </div>
+
+  <div class="aba" role="tabpanel" id="p-economia" aria-labelledby="t-economia">
+    <div class="aviso lar esconde" id="avisoClasse"></div>
+    <div class="heroi" id="heroi">
+      <div>
+        <p class="rot" id="heroiRot">Economia na conta de luz em 2027</p>
+        <p class="pctg num" id="pctEco">0%<small>de economia</small></p>
+      </div>
+      <div class="contas">
+        <div class="conta"><div class="k">Sem energia solar</div><div class="v num" id="vSem">R$ 0</div></div>
+        <div class="conta com"><div class="k">Com energia solar</div><div class="v num" id="vCom">R$ 0</div></div>
+        <div class="conta eco"><div class="k" id="kEco">Economia por mês</div><div class="v num" id="vEco">R$ 0</div></div>
+      </div>
+      <div class="pilulas" id="pilulas"></div>
+    </div>
+    <div class="painel"><div class="barras" id="barras"></div><div class="leg" id="legenda"></div></div>
+    <div class="cards" id="cards"></div>
+    <div class="painel band">
+      <h3>Bandeira vermelha? Quem tem solar quase não paga</h3>
+      <p class="mut" style="margin:6px 0 12px;font-size:14.5px">A energia usada na hora do sol e a compensada pelos créditos não pagam bandeira. Só a parte que paga tarifa cheia paga.</p>
+      <div class="bandg" id="bandeiras"></div>
+    </div>
+    <div class="painel fluxo"><h3 id="fluxoTit" style="margin-bottom:10px">Para onde vai a energia do mês</h3><div class="bt" id="fluxoBar"></div><div class="fx" id="fluxoLeg"></div></div>
+    <div class="painel">
+      <h3 style="margin-bottom:10px">Como fica a conta com solar</h3>
+      <div class="scroll"><table id="tabela"></table></div>
+      <ul class="notas" id="avisos"></ul>
+      <details style="margin-top:10px" id="confWrap"><summary style="cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center">Pontos ainda a confirmar nesta conta</summary><ol class="notas" id="aConfirmar"></ol></details>
+    </div>
+    <div class="painel">
+      <h3>Quanto mais consumo na hora do sol, maior a economia</h3>
+      <p class="mut" style="margin:6px 0;font-size:14.5px">Percentual de economia conforme o consumo simultâneo, com os demais dados iguais.</p>
+      <div class="fig" id="figSimultBox"><svg id="figSimult" role="img" aria-label="Economia conforme o consumo simultâneo"></svg></div>
+    </div>
+  </div>
+
+  <div class="aba esconde" role="tabpanel" id="p-baterias" aria-labelledby="t-baterias">
+    <div class="painel">
+      <h3>Baterias para cobrir o consumo da noite</h3>
+      <p class="mut" style="margin:6px 0 14px">A bateria guarda o que sobraria para a rede durante o dia e entrega à noite. Essa energia deixa de pagar Fio B, ICMS, tributos e ECR. No Grupo A verde, a bateria descarrega primeiro no horário de ponta.</p>
+      <div class="form2">
+        <div><label class="rot" for="batModelo">Modelo</label><select class="inp" id="batModelo"></select></div>
+        <div><label class="rot" for="batUtil">Energia utilizável</label><div class="unid"><input class="inp num" id="batUtil" type="number" inputmode="decimal" min="0" step="0.01"><span>kWh</span></div></div>
+        <div><label class="rot" for="batEfic">Eficiência (ida e volta)</label><div class="unid"><input class="inp num" id="batEfic" type="number" inputmode="decimal" min="50" max="100" step="1" value="90"><span>%</span></div></div>
+      </div>
+      <p class="dica" id="batNota"></p>
+      <div class="passo" style="margin-top:14px">
+        <span class="rot" style="margin:0 8px 0 0">Quantidade</span>
+        <button type="button" id="batMenos" aria-label="Menos uma">−</button><output id="batQtd" aria-live="polite">0</output><button type="button" id="batMais" aria-label="Mais uma">+</button>
+        <button type="button" class="bt2 claro" id="batSug" style="margin-left:8px">Usar sugestão</button>
+        <label class="ck" style="margin-left:auto"><input type="checkbox" id="batRel"> Incluir no relatório e no retorno</label>
+      </div>
+    </div>
+    <div class="figs" id="batFigs"></div>
+    <div class="painel">
+      <h3 style="margin-bottom:10px">Economia conforme o número de baterias</h3>
+      <div class="scroll"><table id="batTabela"></table></div>
+      <p class="dica" id="batRodape"></p>
+    </div>
+  </div>
+
+  <div class="aba esconde" role="tabpanel" id="p-pagamento" aria-labelledby="t-pagamento">
+    <form class="painel" id="formFin" autocomplete="off" onsubmit="return false">
+      <div class="form2">
+        <div><label class="rot" for="invest">Valor do kit fotovoltaico</label><div class="unid"><span>R$</span><input class="inp num" id="invest" type="number" inputmode="decimal" min="0" step="500" value="25000"></div><p class="dica">Valor total da proposta. Se o kit tiver baterias, elas entram aqui.</p></div>
+        <fieldset style="margin:0;grid-column:span 2"><legend>Condição de pagamento</legend>
+          <div class="seg">
+            <label><input type="radio" name="forma" value="vista" checked><span>À vista</span></label>
+            <label><input type="radio" name="forma" value="entrada"><span>Entrada + financiado</span></label>
+            <label><input type="radio" name="forma" value="total"><span>100% financiado</span></label>
+          </div>
+        </fieldset>
+      </div>
+      <div id="grupoFin" class="esconde" style="margin-top:14px">
+        <div class="form2">
+          <div id="grupoEntrada"><label class="rot" for="entrada">Entrada</label><div class="unid"><span>R$</span><input class="inp num" id="entrada" type="number" inputmode="decimal" min="0" step="500" value="5000"></div></div>
+          <div><label class="rot" for="prazo">Parcelas</label><div class="unid"><input class="inp num" id="prazo" type="number" inputmode="numeric" min="6" max="120" step="1" value="72"><span>vezes</span></div></div>
+          <div><label class="rot" for="parcela">Valor da parcela</label><div class="unid"><span>R$</span><input class="inp num" id="parcela" type="number" inputmode="decimal" min="0" step="1" placeholder="da proposta"></div></div>
+          <div><label class="rot" for="carencia">Carência</label><div class="unid"><input class="inp num" id="carencia" type="number" inputmode="numeric" min="0" max="12" step="1" value="0"><span>meses</span></div></div>
+        </div>
+        <label class="ck"><input type="checkbox" id="usarTaxa"> Não tenho o valor da parcela: calcular pela taxa</label>
+        <div id="grupoTaxa" class="esconde" style="max-width:16em"><label class="rot" for="taxa">Taxa (CET) ao mês</label><div class="unid"><input class="inp num" id="taxa" type="number" inputmode="decimal" min="0" max="10" step="0.01" value="1.9"><span>% a.m.</span></div></div>
+        <p class="dica">Tabela Price. Na carência os juros somam à dívida. Com o valor da parcela, a ferramenta descobre a taxa da proposta.</p>
+      </div>
+    </form>
+    <div class="figs" id="figsRet"></div>
+    <div class="painel">
+      <h3 id="payTit">Economia acumulada</h3>
+      <div class="fig" id="figPayBox" style="min-height:290px"><svg id="figPay" role="img" aria-label="Economia acumulada contra o investimento"></svg></div>
+      <p class="esconde" id="bolso" style="margin:12px 0 0;font-size:15.5px"></p>
+      <p class="dica">Sistema novo ligado em janeiro de 2027. Tarifas reajustadas pelo IPCA do Boletim Focus; Fio B de 100% a partir de 2029 (premissa); painéis perdem 0,5% ao ano; sem manutenção nem troca de inversor.</p>
+    </div>
+  </div>
+
+  <div class="aba esconde tecnico" role="tabpanel" id="p-calculo" aria-labelledby="t-calculo">
+    <div class="painel">
+      <h3 style="margin-bottom:8px">Regras usadas</h3>
+      <ul class="notas" style="color:var(--ink)">
+        <li><b>Geração e simultaneidade:</b> o consumo simultâneo vem da geração e não passa pelo medidor. O resto da geração é injetado e vira crédito, limitado pela energia injetada no mês e pelo custo de disponibilidade.</li>
+        <li><b>Fio B</b> sobre o kWh compensado: 60% em 2026, 75% em 2027 e 90% em 2028 (Lei 14.300/2022, art. 27). GD I não paga até 2045.</li>
+        <li><b>ECR:</b> fator sobre o benefício tarifário do kWh compensado (TUSD + TE SCEE − Fio B pago), da GD II, a partir de janeiro de 2027. Os 52,4% são <b>prévia</b> da ANEEL. Fica fora do limite do mínimo (REN 1.176/2026).</li>
+        <li><b>ICMS em SC</b> (faturas da Celesc): residencial 12% até 150 kWh e 17% no resto; rural 12% até 500 kWh e 17% no resto; comercial, industrial e Grupo A 17%. TUSD compensada paga ICMS; TE compensada é isenta.</li>
+        <li><b>ICMS no PR:</b> 19% na conta inteira (residencial isento até 30 kWh). TE compensada isenta por 48 meses da primeira compensação.</li>
+        <li><b>Tributos federais:</b> PIS/Cofins do mês em 2026; CBS + IBS de 10,5% a partir de 2027 (aprovada no Senado em 09/12/2026, falta promulgar).</li>
+        <li><b>Grupo A verde:</b> créditos abatem primeiro o fora de ponta e depois a ponta, com o fator de ajuste da TE. Fio B só existe na TUSD de ponta. Demanda contratada não muda com o solar. É estimativa.</li>
+        <li><b>Baterias:</b> um ciclo por dia, limitado pelo excedente do dia, pela energia utilizável e pelo consumo da noite.</li>
+      </ul>
+      <p class="dica">Conferido contra as 672 contas de referência do motor, a fatura real de GD II da Celesc (11/2026), a fatura industrial B3 optante com GD II (09/2026, 1 centavo de diferença) e a fatura A4 verde (05/2026, 1 centavo).</p>
+    </div>
+    <div class="painel">
+      <h3 style="margin-bottom:8px">Tarifas da distribuidora escolhida (R$/kWh, sem tributos)</h3>
+      <div class="scroll"><table id="tabTarifas"></table></div>
+      <p class="dica">Fonte: dados abertos da ANEEL, componentes tarifárias 2026 (consulta de 11/12/2026).</p>
+    </div>
+    <div class="painel">
+      <h3 style="margin-bottom:8px">Geração distribuída hoje</h3>
+      <p class="mut" style="margin:0" id="mercado"></p>
+      <p class="dica">Painel de Geração Distribuída da ANEEL, atualizado em 10/12/2026.</p>
+    </div>
+    <p class="dica">Resultado é uma simulação. Não é fatura e não tem vínculo com as distribuidoras ou com a ANEEL. Fontes: Lei 14.300/2022; Lei 15.269/2025; REN ANEEL 1.000/2021 e 1.176/2026; NT 192/2026-STR; LC 214/2025; legislação de ICMS de SC e PR; Boletim Focus de 04/12/2026.</p>
+  </div>
+</section>
+
+</div>
+</main>
+
+<style>
+.barra-fixa{position:fixed;left:0;right:0;bottom:0;z-index:5;display:none;justify-content:space-between;align-items:center;gap:12px;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px));background:#10223d;color:#fff;font-size:15px;transform:translateY(110%);transition:transform .25s ease}
+.barra-fixa.on{transform:none}.barra-fixa b{font-size:19px;color:#ffd2a8}
+@media(max-width:960px){.barra-fixa{display:flex}body{padding-bottom:64px}}
+body.apres .entradas,body.apres .tecnico{display:none!important}
+body.apres .grade{grid-template-columns:minmax(0,1fr)}
+body.apres .apres-cab{display:block}body.apres #subtitulo{display:none}
+</style>
+<div class="barra-fixa" id="barraFixa" aria-hidden="true"><span>Economia <b id="bfPct">0%</b></span><span id="bfConta"></span></div>
+
+<script src="motor.js"></script>
+<script src="simulador.js"></script>
+<script src="leitor.js"></script>
+<script src="relatorio.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

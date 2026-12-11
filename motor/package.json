@@ -1,0 +1,13 @@
+{
+  "name": "motor-conta-solar-celesc-copel",
+  "version": "1.0.0",
+  "description": "Motor de cálculo da conta de luz com energia solar em 2026 a 2028 (Fio B e ECR), payback e financiamento. Celesc e Copel, B1 residencial.",
+  "type": "module",
+  "main": "src/index.mjs",
+  "exports": "./src/index.mjs",
+  "engines": { "node": ">=20.10" },
+  "scripts": {
+    "test": "node --test testes/motor.test.mjs",
+    "exemplo": "node exemplos/exemplo.mjs"
+  }
+}

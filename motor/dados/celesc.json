@@ -1,0 +1,243 @@
+{
+  "id": "celesc",
+  "nome": "Celesc",
+  "uf": "SC",
+  "cidade_iluminacao": "Florianópolis",
+  "modelo": "celesc",
+  "tarifa": {
+    "arredonda_percentual": false
+  },
+  "icms": {
+    "modo": "faixa marginal",
+    "faixas": [
+      {
+        "ate_kwh": 150,
+        "aliquota": 0.12
+      },
+      {
+        "ate_kwh": null,
+        "aliquota": 0.17
+      }
+    ],
+    "nota": "12% nos primeiros 150 kWh e 17% no resto, contados à parte na TE e na TUSD, primeiro na parte não compensada.",
+    "fonte": "Lei SC 10.297/1996, art. 19; RICMS/SC, Anexo 2, art. 233, § 1º, II; guia de geração distribuída da Celesc"
+  },
+  "cenario_padrao": "padrao",
+  "cenarios": {
+    "padrao": {
+      "descricao": "ICMS sobre a TUSD cheia de todo kWh compensado; TE compensada isenta, menos a TE do mínimo",
+      "te_compensada": "isenta"
+    }
+  },
+  "pis_cofins_2026": {
+    "aliquota": 0.0064,
+    "mes": "11/2026",
+    "compensada": "zero",
+    "fonte": "página de tarifas da Celesc; Lei 13.169/2015, art. 8º. Muda todo mês."
+  },
+  "tributos_2027": {
+    "cbs": 0.104,
+    "ibs": 0.001,
+    "por_fora": true,
+    "cbs_na_base_icms": true,
+    "base_compensada": "TUSD + TE SCEE",
+    "fonte": "LC 214/2025, arts. 12, 28, 344 e 347; referência de 10,5% aprovada pelo Senado em 09/12/2026 (PRS 76/2026), ainda a promulgar"
+  },
+  "iluminacao": {
+    "tipo": "tabela_reais",
+    "faixas": [
+      {
+        "ate_kwh": 100,
+        "valor": 0
+      },
+      {
+        "ate_kwh": 200,
+        "valor": 9.84
+      },
+      {
+        "ate_kwh": 400,
+        "valor": 17.71
+      },
+      {
+        "ate_kwh": 600,
+        "valor": 35.26
+      },
+      {
+        "ate_kwh": 800,
+        "valor": 42.19
+      },
+      {
+        "ate_kwh": 1000,
+        "valor": 55.32
+      },
+      {
+        "ate_kwh": 1300,
+        "valor": 64.97
+      },
+      {
+        "ate_kwh": 1600,
+        "valor": 72.72
+      },
+      {
+        "ate_kwh": null,
+        "valor": 109.09
+      }
+    ],
+    "teto": null,
+    "fonte": "Florianópolis: LC 790/2026, Anexo I (residencial). Faixa pelo kWh medido da rede."
+  },
+  "a_confirmar": [
+    {
+      "id": "inicio_ecr",
+      "texto": "Mês em que o ECR começa a ser cobrado e a forma da linha na fatura.",
+      "padrao": "cobrança desde janeiro de 2027",
+      "linhas": [
+        "ecr"
+      ],
+      "anos": [
+        2027,
+        2028,
+        2029
+      ],
+      "perfis": [
+        "gd2",
+        "novo"
+      ]
+    },
+    {
+      "id": "fator_ecr",
+      "texto": "Fator do ECR de 52,4% é prévia da ANEEL (NT 192/2026-STR). Cada ponto vale cerca de 0,35 centavo por kWh compensado.",
+      "padrao": "0,524",
+      "linhas": [
+        "ecr"
+      ],
+      "anos": [
+        2027,
+        2028,
+        2029
+      ],
+      "perfis": [
+        "gd2",
+        "novo"
+      ]
+    },
+    {
+      "id": "icms_ecr",
+      "texto": "ICMS sobre o ECR, se Santa Catarina tratar o ECR como uso da rede não compensado (até cerca de 3,8 centavos por kWh compensado).",
+      "padrao": "sem ICMS no ECR",
+      "linhas": [
+        "ecr"
+      ],
+      "anos": [
+        2027,
+        2028,
+        2029
+      ],
+      "perfis": [
+        "gd2",
+        "novo"
+      ]
+    },
+    {
+      "id": "ecr_no_limite",
+      "texto": "Forma do ECR junto do custo de disponibilidade. Adotado: por fora, somado por cima do mínimo (REN 1.176/2026, art. 310-A, § 3º).",
+      "padrao": "por fora do mínimo",
+      "linhas": [
+        "minimo",
+        "ecr"
+      ],
+      "anos": [
+        2027,
+        2028,
+        2029
+      ],
+      "perfis": [
+        "gd2",
+        "novo"
+      ]
+    },
+    {
+      "id": "cbs_aliquota",
+      "texto": "CBS de 10,4% + IBS de 0,1%: aprovada pelo Senado em 09/12/2026, falta promulgar.",
+      "padrao": "10,5%",
+      "linhas": [
+        "federais",
+        "icms",
+        "minimo"
+      ],
+      "anos": [
+        2027,
+        2028,
+        2029
+      ]
+    },
+    {
+      "id": "cbs_compensada",
+      "texto": "Se a CBS e o IBS incidem sobre a energia compensada, e sobre qual base.",
+      "padrao": "incidem sobre TUSD + TE SCEE",
+      "linhas": [
+        "federais"
+      ],
+      "anos": [
+        2027,
+        2028,
+        2029
+      ]
+    },
+    {
+      "id": "cbs_na_base_icms",
+      "texto": "Se a CBS e o IBS entram na base do ICMS em Santa Catarina.",
+      "padrao": "entram",
+      "linhas": [
+        "icms",
+        "minimo"
+      ],
+      "anos": [
+        2027,
+        2028,
+        2029
+      ]
+    },
+    {
+      "id": "icms_tusd_justica",
+      "texto": "ICMS sobre a TUSD compensada pode ser contestado na Justiça (nenhuma decisão achada em SC).",
+      "padrao": "cobrado",
+      "linhas": [
+        "icms"
+      ]
+    },
+    {
+      "id": "iluminacao_gd",
+      "texto": "Faixa da iluminação para quem tem solar (kWh medido da rede ou consumo total), correção pelo IPCA, e tabela de 2027 usada também em 2026. Vale só para Florianópolis.",
+      "padrao": "kWh medido da rede",
+      "linhas": [
+        "cip"
+      ]
+    },
+    {
+      "id": "centavos",
+      "texto": "Empate exato no arredondamento de uma linha.",
+      "padrao": "meio para cima (até 1 centavo por linha)",
+      "linhas": [
+        "fiob",
+        "icms",
+        "ecr"
+      ]
+    },
+    {
+      "id": "fio_b_2029",
+      "texto": "Regra do Fio B de 2029 em diante depende da ANEEL (Lei 14.300, art. 17).",
+      "padrao": "100% do Fio B",
+      "linhas": [
+        "fiob"
+      ],
+      "anos": [
+        2029
+      ],
+      "perfis": [
+        "gd2",
+        "novo"
+      ]
+    }
+  ]
+}
