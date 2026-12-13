@@ -39,6 +39,8 @@ Fora do Claude tudo funciona, com uma diferença: faturas escaneadas ou em foto 
 
 Os arquivos `site/motor.js`, `site/simulador.js` e `site/leitor.js` são gerados. Altere as fontes e rode o build.
 
+O build também carimba a versão (data e hora) no topo da página e no endereço dos scripts. Assim o navegador de quem já abriu o simulador baixa os arquivos novos. Rode `npm run build` sempre antes de subir uma alteração.
+
 ## Atualizar tarifas ou regras
 
 Precisa do Node 20.10 ou mais novo. Não há dependências para instalar.

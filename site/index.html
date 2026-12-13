@@ -48,6 +48,8 @@ button,input,select{font:inherit;color:inherit}
 .btn:disabled{opacity:.55;cursor:wait}
 .apres-cab{display:none;font-size:clamp(20px,2.2vw,26px);font-weight:500;margin-top:8px;color:#fff}
 .aviso-topo{margin:12px auto 0;max-width:1280px;font-size:14px;color:#ffe2c7}
+.versao{margin:4px 0 0;font-size:12.5px;color:#d9e5f7;opacity:.8}
+body.apres .versao{display:none}
 </style>
 <header class="band topo">
   <div class="wrap">
@@ -56,6 +58,7 @@ button,input,select{font:inherit;color:inherit}
       <div>
         <h1>Simulador de economia solar</h1>
         <p id="subtitulo">Conta de luz com e sem energia solar, com Fio B, ICMS e ECR, baterias WEG e financiamento. Santa Catarina e Paraná.</p>
+        <p class="versao" id="versao">versão 13/12/2026 20:43</p>
         <p class="apres-cab" id="apresCab"></p>
       </div>
     </div>
@@ -510,10 +513,10 @@ body.apres .apres-cab{display:block}body.apres #subtitulo{display:none}
 </style>
 <div class="barra-fixa" id="barraFixa" aria-hidden="true"><span>Economia <b id="bfPct">0%</b></span><span id="bfConta"></span></div>
 
-<script src="motor.js"></script>
-<script src="simulador.js"></script>
-<script src="leitor.js"></script>
-<script src="relatorio.js"></script>
-<script src="app.js"></script>
+<script src="motor.js?v=202612132043"></script>
+<script src="simulador.js?v=202612132043"></script>
+<script src="leitor.js?v=202612132043"></script>
+<script src="relatorio.js?v=202612132043"></script>
+<script src="app.js?v=202612132043"></script>
 </body>
 </html>
