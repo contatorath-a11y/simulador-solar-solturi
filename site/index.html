@@ -97,6 +97,17 @@ legend,.rot{display:block;font-weight:600;font-size:15px;margin:0 0 6px;padding:
 .realce input[type=range]{flex:1;accent-color:var(--lar);height:40px}
 .realce .valor{width:6.8em}.realce .valor .inp{padding:8px;text-align:right}
 .alerta{font-size:13.5px;color:var(--lar2);margin:6px 0 0;font-weight:500}
+.realce input:disabled{cursor:not-allowed}.realce .inp:disabled{opacity:.75}
+.cab-simult{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin:0 0 6px}
+.cab-simult .rot{margin:0}
+.chave{position:relative;display:inline-flex}
+.chave input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
+.chave span{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--azul2);font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.chave span::before{content:"";display:grid;place-items:center;width:16px;height:16px;border:2px solid currentColor;border-radius:4px;box-sizing:border-box;font-size:12px;line-height:1}
+.chave input:checked+span{background:var(--azul);border-color:var(--azul);color:#fff}
+.chave input:checked+span::before{content:"✓";background:#fff;border-color:#fff;color:var(--azul)}
+.chave input:focus-visible+span{outline:3px solid var(--lar);outline-offset:2px}
+.chave input:disabled+span{opacity:.45;cursor:not-allowed}
 details.av summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
 .ck{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}
 .ck input{width:20px;height:20px;accent-color:var(--azul)}
@@ -203,14 +214,19 @@ details.av summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;a
     </div>
     <div class="realce campo">
       <label class="rot" for="diurno">Perfil de consumo</label>
-      <div class="linha"><input type="range" id="diurno" min="0" max="100" step="5" value="50" aria-label="Consumo diurno em porcentagem"><span class="num" id="perfilTxt" style="min-width:9.5em;text-align:right">50% dia · 50% noite</span></div>
-      <p class="dica">Quanto do consumo acontece de dia e quanto à noite. A parte da noite é a que as baterias podem cobrir.</p>
+      <div class="linha"><input type="range" id="diurno" min="0" max="100" step="1" value="50" aria-label="Consumo diurno em porcentagem"><span class="num" id="perfilTxt" style="min-width:9.5em;text-align:right">50% dia · 50% noite</span></div>
+      <p class="dica">Quanto do consumo acontece de dia e quanto à noite. O consumo de dia é usado como consumo simultâneo à geração; a parte da noite é a que as baterias podem cobrir.</p>
+      <label class="ck" style="margin-top:6px"><input type="checkbox" id="beneficiaria"> Unidade consumidora beneficiária</label>
+      <p class="dica esconde" id="dicaBenef">Recebe os créditos de um sistema instalado em outra unidade. Sem geração no local, o consumo simultâneo fica em 0%.</p>
     </div>
     <div class="realce">
-      <label class="rot" for="simultNum">Consumo simultâneo à geração</label>
+      <div class="cab-simult">
+        <label class="rot" for="simultNum">Consumo simultâneo à geração</label>
+        <label class="chave"><input type="checkbox" id="simultManual"><span>Informar manual</span></label>
+      </div>
       <div class="linha">
-        <input type="range" id="simult" min="0" max="100" step="1" value="40" aria-label="Consumo simultâneo em porcentagem">
-        <div class="unid valor"><input class="inp num" id="simultNum" type="number" inputmode="numeric" min="0" max="100" step="1" value="40" aria-label="Consumo simultâneo"><span>%</span></div>
+        <input type="range" id="simult" min="0" max="100" step="1" value="50" aria-label="Consumo simultâneo em porcentagem">
+        <div class="unid valor"><input class="inp num" id="simultNum" type="number" inputmode="numeric" min="0" max="100" step="1" value="50" aria-label="Consumo simultâneo"><span>%</span></div>
       </div>
       <p class="dica" id="dicaSimult">Do consumo total, quanto acontece enquanto o sol gera. Essa energia não passa pelo medidor: não paga Fio B, ICMS, tributos nem ECR.</p>
       <p class="alerta esconde" id="alertaSimult"></p>
@@ -386,7 +402,7 @@ svg text{font-family:Outfit,system-ui,sans-serif;font-size:13.5px;fill:var(--mut
       <ul class="notas" id="avisos"></ul>
       <details style="margin-top:10px" id="confWrap"><summary style="cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center">Pontos ainda a confirmar nesta conta</summary><ol class="notas" id="aConfirmar"></ol></details>
     </div>
-    <div class="painel">
+    <div class="painel" id="painelSimult">
       <h3>Quanto mais consumo na hora do sol, maior a economia</h3>
       <p class="mut" style="margin:6px 0;font-size:14.5px">Percentual de economia conforme o consumo simultâneo, com os demais dados iguais.</p>
       <div class="fig" id="figSimultBox"><svg id="figSimult" role="img" aria-label="Economia conforme o consumo simultâneo"></svg></div>
@@ -397,6 +413,7 @@ svg text{font-family:Outfit,system-ui,sans-serif;font-size:13.5px;fill:var(--mut
     <div class="painel">
       <h3>Baterias para cobrir o consumo da noite</h3>
       <p class="mut" style="margin:6px 0 14px">A bateria guarda o que sobraria para a rede durante o dia e entrega à noite. Essa energia deixa de pagar Fio B, ICMS, tributos e ECR. No Grupo A verde, a bateria descarrega primeiro no horário de ponta.</p>
+      <p class="alerta esconde" id="batBenef" style="margin:0 0 14px">Unidade beneficiária: não há geração no local para carregar baterias. Simule as baterias na unidade onde o sistema será instalado.</p>
       <div class="form2">
         <div><label class="rot" for="batModelo">Modelo</label><select class="inp" id="batModelo"></select></div>
         <div><label class="rot" for="batUtil">Energia utilizável</label><div class="unid"><input class="inp num" id="batUtil" type="number" inputmode="decimal" min="0" step="0.01"><span>kWh</span></div></div>
@@ -411,7 +428,7 @@ svg text{font-family:Outfit,system-ui,sans-serif;font-size:13.5px;fill:var(--mut
       </div>
     </div>
     <div class="figs" id="batFigs"></div>
-    <div class="painel">
+    <div class="painel" id="batTabPainel">
       <h3 style="margin-bottom:10px">Economia conforme o número de baterias</h3>
       <div class="scroll"><table id="batTabela"></table></div>
       <p class="dica" id="batRodape"></p>
@@ -455,7 +472,7 @@ svg text{font-family:Outfit,system-ui,sans-serif;font-size:13.5px;fill:var(--mut
     <div class="painel">
       <h3 style="margin-bottom:8px">Regras usadas</h3>
       <ul class="notas" style="color:var(--ink)">
-        <li><b>Geração e simultaneidade:</b> o consumo simultâneo vem da geração e não passa pelo medidor. O resto da geração é injetado e vira crédito, limitado pela energia injetada no mês e pelo custo de disponibilidade.</li>
+        <li><b>Geração e simultaneidade:</b> o consumo simultâneo vem da geração e não passa pelo medidor. O resto da geração é injetado e vira crédito, limitado pela energia injetada no mês e pelo custo de disponibilidade. Sem ajuste manual, o consumo simultâneo é igual ao consumo de dia do perfil de consumo. Na unidade beneficiária o sistema fica em outro endereço: o consumo simultâneo é zero e todo o consumo passa pelo medidor e é compensado com os créditos recebidos.</li>
         <li><b>Fio B</b> sobre o kWh compensado: 60% em 2026, 75% em 2027 e 90% em 2028 (Lei 14.300/2022, art. 27). GD I não paga até 2045.</li>
         <li><b>ECR:</b> fator sobre o benefício tarifário do kWh compensado (TUSD + TE SCEE − Fio B pago), da GD II, a partir de janeiro de 2027. Os 52,4% são <b>prévia</b> da ANEEL. Fica fora do limite do mínimo (REN 1.176/2026).</li>
         <li><b>ICMS em SC</b> (faturas da Celesc): residencial 12% até 150 kWh e 17% no resto; rural 12% até 500 kWh e 17% no resto; comercial, industrial e Grupo A 17%. TUSD compensada paga ICMS; TE compensada é isenta.</li>

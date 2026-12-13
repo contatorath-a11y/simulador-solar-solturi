@@ -30,7 +30,7 @@ $("batModelo").innerHTML = S.BATERIAS.map((b) => `<option value="${b.id}">${esc(
 const CHAVE = "solturi-simulador-v2";
 const CAMPOS = ["cliente", "endereco", "uc", "consultor", "dist", "consumo", "reservado", "descRes", "fp", "ponta", "demContr", "demMed", "geracao", "diurno", "simultNum", "inicioComp", "cipSem", "cipCom", "fator", "cbs", "pis", "invest", "entrada", "prazo", "parcela", "carencia", "taxa", "batModelo", "batUtil", "batEfic"];
 const RADIOS = ["classe", "tensao", "modal", "lig", "perfil", "ano", "forma", "bandeira"];
-const CHECKS = ["irrigante", "semEcr", "usarTaxa", "batRel"];
+const CHECKS = ["irrigante", "semEcr", "usarTaxa", "batRel", "simultManual", "beneficiaria"];
 let batQtd = 0;
 function ler() {
   const st = {}; for (const k of CAMPOS) st[k] = $(k).value; for (const r of RADIOS) st[r] = radio(r); for (const c of CHECKS) st[c] = $(c).checked;
@@ -42,10 +42,24 @@ function aplicarEstado(st) {
   for (const k of CAMPOS) if (st[k] != null) $(k).value = st[k];
   for (const r of RADIOS) if (st[r]) setRadio(r, st[r]);
   for (const c of CHECKS) $(c).checked = !!st[c];
-  $("simult").value = $("simultNum").value;
+  sincronizarSimult();
   batQtd = st.batQtd || 0;
   if (!S.BATERIAS.some((b) => b.id === $("batModelo").value)) { $("batModelo").value = S.BATERIAS[0].id; $("batUtil").value = S.BATERIAS[0].util; }
   if (!$("batUtil").value) $("batUtil").value = (S.BATERIAS.find((b) => b.id === $("batModelo").value) || S.BATERIAS[0]).util;
+}
+/* consumo simultâneo: segue o consumo de dia, a não ser que o consultor marque "Informar manual";
+   na unidade beneficiária (sistema em outra unidade) é sempre 0% */
+function sincronizarSimult() {
+  const benef = $("beneficiaria").checked, manual = $("simultManual").checked && !benef, diurno = nb("diurno", 50);
+  if (benef) $("simultNum").value = 0;
+  else if (!manual) $("simultNum").value = diurno;
+  $("simult").value = Math.min(100, Math.max(0, nb("simultNum")));
+  $("simult").disabled = $("simultNum").disabled = !manual;
+  $("simultManual").disabled = benef;
+  $("dicaBenef").classList.toggle("esconde", !benef);
+  $("dicaSimult").textContent = benef ? "Unidade beneficiária: todo o consumo passa pelo medidor e é compensado com os créditos que vêm da unidade geradora."
+    : manual ? "Do consumo total, quanto acontece enquanto o sol gera. Essa energia não passa pelo medidor: não paga Fio B, ICMS, tributos nem ECR."
+    : `Igual ao consumo de dia (${diurno}%). Essa energia não passa pelo medidor: não paga Fio B, ICMS, tributos nem ECR. Para usar outro valor, marque Informar manual.`;
 }
 $("batUtil").value = S.BATERIAS[0].util;
 const PADRAO = ler();
@@ -109,6 +123,7 @@ function ajustarTela(st) {
 /* ---------------- economia ---------------- */
 let ult = null;
 function calcular() {
+  sincronizarSimult();
   const st = ler();
   ajustarTela(st);
   salvar(st);
@@ -118,7 +133,10 @@ function calcular() {
   let r, rSem;
   try { r = S.calc(e); rSem = S.calc({ ...e, fatorEcr: 0 }); } catch (err) { $("heroiRot").textContent = err.message; return; }
   ult = { st, e, r, rSem };
-  $("dicaGer").textContent = e.geracao > 0 ? `A geração cobre ${pct(e.geracao / C)} do consumo.` + (r.kwh.sobra > 1 ? ` Sobram ${num(r.kwh.sobra)} kWh de créditos por mês.` : "") : "Informe a geração média do sistema ofertado.";
+  $("dicaGer").textContent = st.beneficiaria
+    ? (e.geracao > 0 ? `Créditos destinados a esta unidade: cobrem ${pct(e.geracao / C)} do consumo.` + (r.kwh.sobra > 1 ? ` Sobram ${num(r.kwh.sobra)} kWh por mês.` : "") : "Informe quantos kWh por mês a unidade geradora vai destinar a esta unidade.")
+    : e.geracao > 0 ? `A geração cobre ${pct(e.geracao / C)} do consumo.` + (r.kwh.sobra > 1 ? ` Sobram ${num(r.kwh.sobra)} kWh de créditos por mês.` : "") : "Informe a geração média do sistema ofertado.";
+  $("painelSimult").classList.toggle("esconde", !!st.beneficiaria);
   const av = $("avisoClasse"), est = [];
   if (st.tensao === "mt" && st.modal === "verde") est.push("Grupo A verde é estimativa (modelo simplificado, conferido com uma fatura sem Fio B de ponta).");
   if (st.tensao === "mt" && st.modal === "optante") est.push("Optante pelo Grupo B: conta calculada com a tarifa do Grupo B e ligação trifásica.");
@@ -153,7 +171,7 @@ function renderHeroi(st, e, r) {
   $("vEco").textContent = brl(r.economia) + "/mês";
   $("kEco").textContent = `Economia por mês · ${brl(r.economia * 12)} por ano`;
   const d = S.DIST[st.dist];
-  const pills = [`${d.nome} · ${CLASSE[st.classe]}`, e.grupo === "A" ? `A4 verde · ${num(e.fp + e.p)} kWh` : `${num(e.consumo)} kWh/mês`, `geração ${num(e.geracao)} kWh`, `${num(e.simult * 100)}% simultâneo`, PERFIL[st.perfil]].concat(st.bandeira !== "verde" ? ["bandeira " + (S.BANDEIRAS.find((b) => b.id === st.bandeira)?.nome || "").toLowerCase()] : []);
+  const pills = [`${d.nome} · ${CLASSE[st.classe]}`, e.grupo === "A" ? `A4 verde · ${num(e.fp + e.p)} kWh` : `${num(e.consumo)} kWh/mês`, st.beneficiaria ? `${num(e.geracao)} kWh de créditos` : `geração ${num(e.geracao)} kWh`, st.beneficiaria ? "unidade beneficiária" : `${num(e.simult * 100)}% simultâneo`, PERFIL[st.perfil]].concat(st.bandeira !== "verde" ? ["bandeira " + (S.BANDEIRAS.find((b) => b.id === st.bandeira)?.nome || "").toLowerCase()] : []);
   $("pilulas").innerHTML = pills.map((t) => `<span class="pil">${esc(t)}</span>`).join("");
 }
 function renderBarras(r) {
@@ -214,6 +232,8 @@ function renderTabela(e, r) {
 
 /* ---------------- baterias ---------------- */
 let ultBat = null;
+// baterias entram no retorno, no relatório e no resumo só se marcadas e se a unidade tem geração no local
+const bateriaNaConta = () => !!(ult && !ult.st.beneficiaria && ult.st.batRel && batQtd > 0 && ultBat);
 function bateriaAtual() {
   const b = S.BATERIAS.find((x) => x.id === $("batModelo").value) || S.BATERIAS[0];
   return { ...b, util: nb("batUtil", b.util) || b.util };
@@ -226,9 +246,13 @@ function renderBaterias() {
   $("batNota").textContent = `${bat.nome}: ${bat.nota}. Até ${bat.max} unidades nesta simulação.`;
   const tb = S.tabelaBaterias(ult.e, bat, efic);
   ultBat = { bat, efic, tb };
-  const base = tb.base, sel = tb.linhas[batQtd], semSobra = base.kwh.injetado < 1;
+  const base = tb.base, sel = tb.linhas[batQtd], semSobra = base.kwh.injetado < 1, benef = !!ult.st.beneficiaria;
+  $("batBenef").classList.toggle("esconde", !benef);
+  $("batFigs").classList.toggle("esconde", benef);
+  $("batTabPainel").classList.toggle("esconde", benef);
+  for (const id of ["batMenos", "batMais", "batRel"]) $(id).disabled = benef;
   $("batSug").textContent = tb.sugestao ? `Usar sugestão (${tb.sugestao})` : "Sem sugestão";
-  $("batSug").disabled = !tb.sugestao;
+  $("batSug").disabled = !tb.sugestao || benef;
   const noite = ult.e.grupo === "A" ? Math.max(ult.e.p, (ult.e.fp + ult.e.p) * ult.e.noturno) : Math.min(base.kwh.rede, ult.e.consumo * ult.e.noturno);
   $("batFigs").innerHTML = [
     { k: batQtd ? `Economia com ${batQtd} ${batQtd > 1 ? "baterias" : "bateria"}` : "Economia só com solar", v: pct(sel.pct), d: batQtd ? `antes ${pct(base.pct)}; conta de ${brl(sel.total)}` : "escolha a quantidade de baterias", c: "verde" },
@@ -246,7 +270,7 @@ function renderRetorno() {
   if (!ult) return;
   const st = ult.st, e = { ...ult.e };
   const invest = Math.max(0, nb("invest"));
-  const comBat = st.batRel && batQtd > 0 && ultBat;
+  const comBat = bateriaNaConta();
   if (comBat) e.bat = S.energiaBateria(ult.e, ultBat.bat, batQtd, ultBat.efic);
   let serie;
   try { serie = S.serieMensal(e); } catch (err) { $("figsRet").innerHTML = `<p>${esc(err.message)}</p>`; return; }
@@ -426,7 +450,7 @@ function aplicarLido(f) {
   if (f.cosip != null) { $("cipSem").value = f.cosip; $("cipCom").value = ""; }
   if (f.reservado > 0) { $("irrigante").checked = true; set("reservado", Math.round(f.reservado)); }
   $("lido").classList.add("esconde");
-  statusL("Dados aplicados. Informe a geração e o consumo simultâneo do sistema ofertado.");
+  statusL("Dados aplicados. Informe a geração do sistema ofertado e o perfil de consumo do cliente.");
   agendar();
 }
 const solta = $("solta");
@@ -444,7 +468,9 @@ function dadosRelatorio() {
     ["Classe", CLASSE[st.classe] + (e.grupo === "A" ? " · Grupo A verde" : st.tensao === "mt" ? " · Grupo A optante pelo B" : ` · ${LIG[e.ligacao]}`)], ["Consultor", $("consultor").value || "-"]];
   const linhasDados = [
     e.grupo === "A" ? ["Consumo", `${num(e.fp)} kWh fora de ponta + ${num(e.p)} kWh de ponta; demanda ${num(e.demContr)} kW`] : ["Consumo médio", `${num(e.consumo)} kWh/mês` + (e.reservado ? ` + ${num(e.reservado)} kWh reservados` : "")],
-    ["Geração média do sistema", `${num(e.geracao)} kWh/mês`], ["Consumo simultâneo", `${num(e.simult * 100)}% do consumo`], ["Perfil de consumo", `${num(100 - e.noturno * 100)}% de dia, ${num(e.noturno * 100)}% à noite`],
+    ...(st.beneficiaria
+      ? [["Unidade beneficiária", "recebe os créditos de um sistema instalado em outra unidade"], ["Créditos destinados", `${num(e.geracao)} kWh/mês`], ["Consumo simultâneo", "0% (sem geração no local)"]]
+      : [["Geração média do sistema", `${num(e.geracao)} kWh/mês`], ["Consumo simultâneo", `${num(e.simult * 100)}% do consumo`]]), ["Perfil de consumo", `${num(100 - e.noturno * 100)}% de dia, ${num(e.noturno * 100)}% à noite`],
     ["Situação", PERFIL[st.perfil]], ["Conta simulada", `${st.ano} (Fio B de ${M.PARCELA_FIO_B[+st.ano] * 100}%), bandeira ${(S.BANDEIRAS.find((b) => b.id === st.bandeira)?.nome || "Verde").toLowerCase()}`]];
   const itens = r.linhas.filter((l) => !["consumo", "creditos"].includes(l.id) && l.valor).map((l) => [nomeLinha(l, r), l.valor, l.id === "ecr" && !st.semEcr ? `fator ${num(nb("fator", 52.4), 1)}%, prévia ANEEL` : ""]);
   let retorno = null;
@@ -455,7 +481,7 @@ function dadosRelatorio() {
     retorno.push(["Payback à vista", p.pb ? `${p.pb} meses (${meses(p.pb)})` : "acima de 30 anos"], ["Economia em 25 anos", brl0(p.e25)]);
   }
   let bateria = null;
-  if (st.batRel && batQtd > 0 && ultBat) {
+  if (bateriaNaConta()) {
     const l = ultBat.tb.linhas[batQtd];
     bateria = [["Baterias", `${batQtd} x ${ultBat.bat.nome}`], ["Economia com baterias", `${pct(l.pct)} (conta de ${brl(l.total)}/mês)`], ["Ganho das baterias", `${brl(l.ganho)}/mês`], ["Energia da noite coberta", `${num(l.kwh)} kWh/mês`]];
   }
@@ -521,13 +547,13 @@ function resumo() {
   const { st, e, r } = ult, L = Object.fromEntries(r.linhas.map((l) => [l.id, l]));
   const out = ["*Simulação Solturi Energia Solar*"];
   if ($("cliente").value) out.push(`Cliente: ${$("cliente").value}` + ($("uc").value ? ` · UC ${$("uc").value}` : ""));
-  out.push(`${S.DIST[st.dist].nome} · ${CLASSE[st.classe]} · consumo ${num(consumoTotal(e))} kWh/mês · geração ${num(e.geracao)} kWh/mês · ${num(e.simult * 100)}% simultâneo`, "");
+  out.push(`${S.DIST[st.dist].nome} · ${CLASSE[st.classe]} · consumo ${num(consumoTotal(e))} kWh/mês · ` + (st.beneficiaria ? `unidade beneficiária com ${num(e.geracao)} kWh/mês de créditos` : `geração ${num(e.geracao)} kWh/mês · ${num(e.simult * 100)}% simultâneo`), "");
   out.push(`*${pct(r.pct)} de economia*`, `Sem energia solar: ${brl(r.semSolar)}/mês`, `Com energia solar (${st.ano}): ${brl(r.total)}/mês`);
   for (const id of ["fiob", "icms", "ecr"]) if (L[id]?.valor > 0) out.push(`• ${id === "ecr" ? `ECR (fator ${num(nb("fator", 52.4), 1)}%, prévia ANEEL)` : L[id].nome}: ${brl(L[id].valor)}`);
   out.push(`Economia: ${brl(r.economia)}/mês, ${brl(r.economia * 12)}/ano`);
   const v2 = (ult.bandeiras || []).find((b) => b.id === "vermelha2");
   if (v2) out.push(`Na bandeira vermelha 2: sem solar a conta sobe ${brl(v2.sem)}/mês; com solar, só ${brl(v2.com)}/mês`);
-  if (st.batRel && batQtd > 0 && ultBat) { const l = ultBat.tb.linhas[batQtd]; out.push(`Com ${batQtd} x ${ultBat.bat.nome}: ${pct(l.pct)} de economia, conta de ${brl(l.total)}/mês`); }
+  if (bateriaNaConta()) { const l = ultBat.tb.linhas[batQtd]; out.push(`Com ${batQtd} x ${ultBat.bat.nome}: ${pct(l.pct)} de economia, conta de ${brl(l.total)}/mês`); }
   if (ult.pay?.pm) out.push(`Payback${ult.pay.fin?.ok ? " financiado" : ""}: ${ult.pay.pm} meses (${meses(ult.pay.pm)})`);
   out.push("", "Simulação sem vínculo com a distribuidora ou com a ANEEL.");
   if ($("consultor").value) out.push(`Consultor: ${$("consultor").value}`);
@@ -567,6 +593,8 @@ $("btnApres").addEventListener("click", () => {
 let pend = 0;
 const agendar = () => { if (!pend) pend = requestAnimationFrame(() => { pend = 0; calcular(); }); };
 $("simult").addEventListener("input", () => { $("simultNum").value = $("simult").value; agendar(); });
+// ao marcar beneficiária, sai do modo manual: ao desmarcar, o simultâneo volta a seguir o consumo de dia
+$("beneficiaria").addEventListener("change", () => { if ($("beneficiaria").checked) $("simultManual").checked = false; });
 $("simultNum").addEventListener("input", () => { $("simult").value = Math.min(100, Math.max(0, nb("simultNum"))); agendar(); });
 $("batModelo").addEventListener("change", () => { const b = S.BATERIAS.find((x) => x.id === $("batModelo").value); $("batUtil").value = b.util; batQtd = Math.min(batQtd, b.max); agendar(); });
 $("batMenos").addEventListener("click", () => { batQtd = Math.max(0, batQtd - 1); agendar(); });

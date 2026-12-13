@@ -5,7 +5,8 @@ Ferramenta do consultor comercial da Solturi (parceira WEG) para mostrar ao clie
 O que a ferramenta calcula:
 
 - conta do mês sem e com solar, separando **Fio B**, **ECR** (Encargo Complementar de Recursos), **ICMS**, PIS/Cofins, CBS/IBS, custo de disponibilidade e iluminação pública (COSIP);
-- consumo simultâneo informado pelo consultor: a energia usada enquanto o sistema gera não passa pelo medidor e não paga nada;
+- consumo simultâneo igual ao consumo de dia do perfil de consumo, com a opção de informar outro valor à mão: a energia usada enquanto o sistema gera não passa pelo medidor e não paga nada;
+- unidade consumidora beneficiária (recebe créditos de um sistema em outra unidade): consumo simultâneo sempre em 0%;
 - grupo B (residencial, comercial, industrial, rural, irrigante) e grupo A (horossazonal verde e optante pelo grupo B);
 - bandeiras tarifárias: quanto o cliente paga a mais em cada bandeira sem solar e com solar;
 - aba de baterias WEG (SBW 200 CB057 W00, SBW 200 CB115 W00 e BESS 125 kW / 241 kWh), com sugestão de quantidade e economia a cada bateria a mais;
