@@ -55,12 +55,26 @@ test("bandeira amarela: fatura residencial bifásica Celesc 06/2026", () => {
   perto(r.bandeira.sem, 10.34, 0.005, "bandeira");
 });
 
-test("payback igual ao do motor (Celesc, iluminação de Florianópolis)", () => {
+const casoPayback = { grupo: "B", dist: "CELESC", classe: "residencial", consumo: 1000, geracao: 1000, simult: 0.3, ligacao: "tri", cbsIbs: 0.105, cosipSem: 55.32, cosipCom: 42.19 };
+
+test("sem o ganho real, payback igual ao do motor (Celesc, iluminação de Florianópolis)", () => {
   const { S } = carregar();
   for (const [fator, meses] of [[0, 29], [0.524, 34]]) {
-    const serie = S.serieMensal({ grupo: "B", dist: "CELESC", classe: "residencial", consumo: 1000, geracao: 1000, simult: 0.3, ligacao: "tri", fatorEcr: fator, cbsIbs: 0.105, cosipSem: 55.32, cosipCom: 42.19 });
+    const serie = S.serieMensal({ ...casoPayback, fatorEcr: fator, reajusteReal: 0 });
     assert.equal(S.payback(serie, 25000), meses, `ECR ${fator}`);
   }
+});
+
+test("reajuste do retorno: IPCA + 2,8% ao ano, compostos", () => {
+  const { M, S } = carregar();
+  const fim = S.TAR.CELESC.fim;                       // 2027-08-21: reajustes em 22/08 de cada ano
+  assert.equal(S.fatorReajuste(fim, 2027, 8), 1);     // agosto/2027 ainda na tarifa de hoje
+  const um = (1 + M.IPCA_FOCUS[2027]) * 1.028, dois = um * (1 + M.IPCA_FOCUS[2028]) * 1.028;
+  assert.ok(Math.abs(S.fatorReajuste(fim, 2027, 9) - um) < 1e-12, "primeiro reajuste");
+  assert.ok(Math.abs(S.fatorReajuste(fim, 2028, 9) - dois) < 1e-12, "segundo reajuste");
+  const comReal = S.payback(S.serieMensal({ ...casoPayback, fatorEcr: 0.524 }), 25000);
+  const semReal = S.payback(S.serieMensal({ ...casoPayback, fatorEcr: 0.524, reajusteReal: 0 }), 25000);
+  assert.ok(comReal <= semReal, `com ganho real ${comReal} meses, sem ${semReal}`);
 });
 
 test("quem tem solar paga muito menos bandeira", () => {

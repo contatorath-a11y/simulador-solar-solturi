@@ -73,7 +73,7 @@ Valores sem energia reativa, juros e multas.
 - ECR pela prévia da ANEEL (fator 52,4%), ajustável na tela.
 - CBS e IBS de 10,5% a partir de 2027, ajustável na tela.
 - ICMS de SC e PR por classe, conforme faturas reais.
-- Payback com reajuste pelo IPCA do Boletim Focus e perda de 0,5% ao ano na geração.
+- Payback com reajuste anual estimado das tarifas e perda de 0,5% ao ano na geração.
 - A lista do que ainda depende de definição da ANEEL ou do governo está em `motor/PONTOS_A_CONFIRMAR.md` e na aba *Como calculamos* do simulador.
 
 Simulação sem vínculo contratual: os valores reais dependem da fatura, da geração e das regras vigentes.
